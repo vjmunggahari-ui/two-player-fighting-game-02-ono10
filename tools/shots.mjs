@@ -24,10 +24,10 @@ const CHROME = `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-li
 const PORT = 8931;
 
 const SHOTS = [
-  { name: 'ko', file: '1-ko.jpg' },
-  { name: 'clash', file: '2-clash.jpg' },
-  { name: 'ember', file: '3-ember.jpg' },
-  { name: 'sweep', file: '4-sweep.jpg' },
+  { name: 'ko', file: '1-ko.jpg', p2Healthy: false },
+  { name: 'clash', file: '2-clash.jpg', p2Healthy: true },
+  { name: 'ember', file: '3-ember.jpg', p2Healthy: true },
+  { name: 'sweep', file: '4-sweep.jpg', p2Healthy: true },
 ];
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
@@ -78,7 +78,7 @@ async function main() {
   const server = await serve();
   let ok = true;
   try {
-    for (const { name, file } of SHOTS) {
+    for (const { name, file, p2Healthy } of SHOTS) {
       const a = await capture(name, 1);
       const b = await capture(name, 2);
       const ha = sha256(a); const hb = sha256(b);
@@ -90,6 +90,26 @@ async function main() {
       const dims = await run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', jpg]);
       console.log(`  PASS ${name}: ${file} ${size} bytes at q=${q}, ${dims.stdout.trim()}`);
       if (size > 262144) ok = false;
+      // Regression check for the flipped-bar bug (29 Nov): P2's health bar
+      // used to mirror around its left edge and paint over P1's bar, so P1
+      // read ~35% full at 100 HP. P1 is at 100 HP in every shot (midpoint
+      // must be her red); P2's midpoint must be teal when healthy, dark
+      // at 0 HP. JPEG shifts colours slightly, so thresholds are loose.
+      try {
+        const bars = await run('python3', ['-c', `from PIL import Image
+im = Image.open(${JSON.stringify(jpg)}).convert('RGB')
+def is_red(px): return px[0] > 180 and px[1] < 110 and px[2] < 90
+def is_teal(px): return px[0] < 90 and px[1] > 140 and px[2] > 120
+def is_dark(px): return px[0] < 80 and px[1] < 80 and px[2] < 80
+p1 = im.getpixel((300, 30)); p2 = im.getpixel((1000, 30))
+ok = is_red(p1) and (${p2Healthy ? 'True' : 'False'} and is_teal(p2) or (not ${p2Healthy ? 'True' : 'False'}) and is_dark(p2))
+print(f"bars p1={p1} p2={p2} -> {'OK' if ok else 'WRONG'}")
+raise SystemExit(0 if ok else 1)`], { timeout: 30000 });
+        console.log(`  PASS ${name}: health bars read correctly (${bars.stdout.trim()})`);
+      } catch (e) {
+        console.log(`  FAIL ${name}: health bars wrong — ${(e.stdout || '').trim()} ${(e.stderr || '').trim()}`);
+        ok = false;
+      }
     }
   } finally {
     server.close();

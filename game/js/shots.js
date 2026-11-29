@@ -88,6 +88,23 @@ function settle(m, fx, frames) {
   }
 }
 
+// Ember + block: P1 jabs like p1ApproachJab; once KAIRO ignites Ember,
+// SENKA holds away, so the next Ember jab lands on her guard. The frozen
+// frame then shows the flame aura AND a readable block (ice-blue sparks,
+// chip "1", braced blockstun pose) — the two things a still screenshot
+// otherwise never proves. Holding away never walks her out of range: a
+// blocking fighter stands still (engine stepFighter).
+function emberScript(frame, m) {
+  const p1 = emptyInput();
+  const p2 = emptyInput();
+  if (m.phase !== 'fight') return { p1, p2 };
+  const dist = Math.abs(m.p2.x - m.p1.x);
+  if (dist > 72) { p1.right = true; return { p1, p2 }; }
+  if (frame % 16 === 0) p1.jab = true;
+  if (m.p1.ember > 0) p2.right = true; // SENKA is on the right: away is right
+  return { p1, p2 };
+}
+
 export const SHOT_BUILDERS = {
   // Both fighters mid-exchange: P1 jabbing, a fireball crossing the bridge.
   clash(m) {
@@ -106,17 +123,20 @@ export const SHOT_BUILDERS = {
     }
     return r;
   },
-  // KAIRO ignites Ember Mode: flame aura, full meter, one clean jab landing.
+  // KAIRO ignites Ember Mode — and SENKA blocks the first Ember jab: flame
+  // aura, full meter, block sparks + chip "1" in one frame.
   ember(m) {
     shotSetup(m);
     m.p1.meter = 99;
-    const r = runScripted(m, p1ApproachJab, (s) => s.p1.ember > 430, 900);
+    const r = runScripted(m, emberScript, (s) => s.p1.ember > 430 && s.p2.state === 'blockstun', 900);
     if (r.failed) {
       shotSetup(m);
       m.p1.meter = 100; m.p1.ember = 470;
       handleEvents(r.fx, [{ type: 'ember', by: 'KAIRO', x: m.p1.x, y: m.p1.y - 100 }]);
     } else {
-      settle(m, r.fx, 24);
+      // Short settle: blockstun lasts 8f and the sparks 10–17f, so a long
+      // settle would erase the very block this shot exists to show.
+      settle(m, r.fx, 6);
     }
     return r;
   },

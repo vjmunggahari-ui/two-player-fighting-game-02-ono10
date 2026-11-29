@@ -86,6 +86,8 @@ export function handleEvents(fx, events) {
       damageText(fx, e.x, e.y - 26, String(e.dmg), e.move === 'fireball' ? '#ffb347' : '#ffffff');
     } else if (e.type === 'block') {
       blockSparks(fx, e.x, e.y);
+      // The chip is 1 HP — show it, so a blocked hit reads in a still.
+      damageText(fx, e.x, e.y - 26, '1', '#bfe9ff');
     } else if (e.type === 'ko') {
       koBurst(fx, e.x, e.y);
     } else if (e.type === 'ember') {

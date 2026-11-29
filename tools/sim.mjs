@@ -149,7 +149,7 @@ console.log('EMBER FIST v2 sim — 30 checks');
   m.p1.meter = 25;
   const evs = [];
   for (let i = 0; i < 120; i++) evs.push(...stepMatch(m, i === 0 ? held('p1', { fireball: true }) : held('p2', { right: true })));
-  check('17 fireball chips blocking rival (hp 100 -> 98)', m.p2.hp === 98 && evs.some((e) => e.type === 'block'));
+  check('17 fireball chips blocking rival 1 (hp 100 -> 99, same rule as melee)', m.p2.hp === 99 && evs.some((e) => e.type === 'block'));
 }
 // 18. Fireball clash erases both.
 {

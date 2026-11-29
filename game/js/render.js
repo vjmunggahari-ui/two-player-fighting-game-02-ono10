@@ -11,19 +11,22 @@ import { FLOOR_Y } from './engine.js';
 
 function drawHealthBar(ctx, x, y, w, hp, color, flip, frame) {
   ctx.save();
-  ctx.translate(x, y);
+  // A flipped bar mirrors around its RIGHT edge, so it still occupies
+  // [x, x+w] and drains toward the centre. The old translate(x, y) +
+  // scale(-1, 1) mirrored around the LEFT edge: P2's bar landed at
+  // [x-w, x] and painted straight over P1's bar (P1 read ~35% full at
+  // 100 HP; P2's teal filled P1's bar in the ember shot).
+  ctx.translate(flip ? x + w : x, y);
   if (flip) ctx.scale(-1, 1);
   // Frame.
   ctx.fillStyle = 'rgba(12, 6, 18, 0.85)';
   ctx.beginPath();
   ctx.moveTo(0, 0); ctx.lineTo(w - 14, 0); ctx.lineTo(w, 10); ctx.lineTo(w, 26); ctx.lineTo(0, 26);
   ctx.closePath(); ctx.fill();
-  // Fill: the bar drains from the far end.
+  // Fill: the bar drains from the far end. Solid fill — the old red→pale
+  // gradient made a full bar read as drained at a glance.
   const fillW = (w - 8) * Math.max(0, hp / 100);
-  const g = ctx.createLinearGradient(0, 0, w, 0);
-  g.addColorStop(0, color);
-  g.addColorStop(1, '#ffe9a8');
-  ctx.fillStyle = g;
+  ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(4, 4); ctx.lineTo(4 + fillW, 4); ctx.lineTo(4 + fillW, 22); ctx.lineTo(4, 22);
   ctx.closePath(); ctx.fill();
@@ -40,7 +43,9 @@ function drawHealthBar(ctx, x, y, w, hp, color, flip, frame) {
 
 function drawMeter(ctx, x, y, w, meter, ember, flip) {
   ctx.save();
-  ctx.translate(x, y);
+  // Same right-edge mirror as the health bar (see drawHealthBar): P2's
+  // meter used to land on top of P1's.
+  ctx.translate(flip ? x + w : x, y);
   if (flip) ctx.scale(-1, 1);
   ctx.fillStyle = 'rgba(12, 6, 18, 0.85)';
   ctx.fillRect(0, 0, w, 12);
@@ -50,13 +55,17 @@ function drawMeter(ctx, x, y, w, meter, ember, flip) {
   g.addColorStop(1, ember > 0 ? '#ffe14d' : '#ff3c5a');
   ctx.fillStyle = g;
   ctx.fillRect(2, 2, fillW, 8);
+  ctx.restore();
+  // The label is text, so it is drawn unflipped (a flipped context would
+  // mirror the glyphs) — right-aligned at the bar's outer end for P2.
   if (meter >= 100 || ember > 0) {
+    ctx.save();
     ctx.fillStyle = '#ffe14d';
     ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(ember > 0 ? 'EMBER!' : 'EMBER READY', 4, 10);
+    ctx.textAlign = flip ? 'right' : 'left';
+    ctx.fillText(ember > 0 ? 'EMBER!' : 'EMBER READY', flip ? x + w - 4 : x + 4, y + 10);
+    ctx.restore();
   }
-  ctx.restore();
 }
 
 function drawPips(ctx, x, y, wins, color) {

@@ -287,43 +287,45 @@ function drawTorso(ctx, f, pose) {
 
 function drawDowned(ctx, f, frame) {
   // Lying flat on the deck: body horizontal, one arm out, stars circling
-  // while knocked down; eyes shut tight on a KO.
+  // while knocked down; eyes shut tight on a KO. The body falls BACKWARD —
+  // head away from the rival, feet toward them — so the loser lies visible
+  // beside the winner instead of tucked under the winner's legs.
   const gi = GI[f.name];
   const ko = f.state === 'ko';
   ctx.save();
   ctx.translate(0, -14);
   ctx.rotate(f.facing * 0.04);
   ctx.fillStyle = gi.pants;
-  ctx.fillRect(-34, -9, 62, 17);
+  ctx.fillRect(-28, -9, 62, 17);
   ctx.fillStyle = gi.main;
   ctx.beginPath();
-  ctx.ellipse(14, -2, 30, 15, 0, 0, Math.PI * 2);
+  ctx.ellipse(-14, -2, 30, 15, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = SKIN[f.name];
   ctx.beginPath();
-  ctx.arc(48, -4, 12, 0, Math.PI * 2);
+  ctx.arc(-48, -4, 12, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = HAIR[f.name];
   ctx.beginPath();
-  ctx.arc(50, -10, 9, Math.PI, Math.PI * 2);
+  ctx.arc(-50, -10, 9, Math.PI, Math.PI * 2);
   ctx.fill();
   if (f.name === 'KAIRO') {
     ctx.fillStyle = '#d92038';
-    ctx.fillRect(38, -14, 22, 4);
+    ctx.fillRect(-60, -14, 22, 4);
   }
   // Closed eyes.
   ctx.strokeStyle = '#1a1210';
   ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(44, -6); ctx.lineTo(50, -6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-50, -6); ctx.lineTo(-44, -6); ctx.stroke();
   // Belt + trim.
   ctx.fillStyle = gi.belt;
-  ctx.fillRect(-8, -10, 8, 18);
+  ctx.fillRect(0, -10, 8, 18);
   if (!ko) {
     // Dizzy stars.
     ctx.fillStyle = '#ffd27a';
     for (let i = 0; i < 3; i++) {
       const a = frame * 0.12 + (i * Math.PI * 2) / 3;
-      const sx = 48 + Math.cos(a) * 20;
+      const sx = -48 + Math.cos(a) * 20;
       const sy = -26 + Math.sin(a) * 6;
       ctx.beginPath();
       ctx.arc(sx, sy, 2.6, 0, Math.PI * 2);

@@ -25,7 +25,7 @@ export const EMBER_FRAMES = 8 * FPS;
 
 export const MOVES = {
   jab: { startup: 4, active: 3, recovery: 7, range: 66, damage: 6, meter: 6, hitstop: 3, push: 3.2, height: 'mid' },
-  sweep: { startup: 9, active: 4, recovery: 14, range: 80, damage: 9, meter: 9, hitstop: 5, push: 5.5, height: 'low', unblockable: true, knockdown: true },
+  sweep: { startup: 9, active: 4, recovery: 20, range: 80, damage: 9, meter: 9, hitstop: 5, push: 5.5, height: 'low', unblockable: true, knockdown: true },
   launcher: { startup: 11, active: 4, recovery: 16, range: 60, damage: 8, meter: 8, hitstop: 5, push: 2.0, height: 'mid', launch: true },
   fireball: { startup: 13, active: 0, recovery: 18, range: 0, damage: 10, meter: 10, hitstop: 4, push: 4.0, height: 'mid', cost: 25, projectile: true },
   airjab: { startup: 3, active: 4, recovery: 6, range: 62, damage: 5, meter: 5, hitstop: 3, push: 2.5, height: 'mid' },
@@ -178,7 +178,9 @@ function updateFireballs(m) {
     if (target.state !== 'ko' && Math.abs(target.x - fb.x) < BODY_HALF + 14 && target.y > FLOOR_Y - 170) {
       const data = MOVES.fireball;
       if (target.blocking && !target.airborne) {
-        target.hp = Math.max(0, target.hp - 2);
+        // Chip is 1 everywhere — the same rule the README and the melee
+        // block state; a blocked fireball used to chip 2.
+        target.hp = Math.max(0, target.hp - 1);
         target.state = 'blockstun';
         target.stateT = 0;
         m.events.push({ type: 'block', by: fb.owner.name, on: target.name, x: target.x, y: target.y - 90 });
