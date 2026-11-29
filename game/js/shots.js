@@ -126,11 +126,19 @@ export const SHOT_BUILDERS = {
     // Start far left: 17 jabs push the pair ~200 px right, so the KO lands
     // near the middle of the bridge instead of off the right edge.
     m.p1.x = 250; m.p2.x = 450;
+    // Round 2, KAIRO already holding one pip: the frozen frame shows the
+    // best-of-3 progressing (not a Round 1 with empty pips) and the KO that
+    // takes the match.
+    m.round = 2;
+    m.p1.wins = 1;
     const r = runScripted(m, p1ApproachJab, (s) => s.phase === 'ko' && s.p2.hp <= 0, 1200);
     if (!r.failed) {
       settle(m, r.fx, 14);
     } else {
       shotSetup(m);
+      m.p1.x = 250; m.p2.x = 450;
+      m.round = 2;
+      m.p1.wins = 1;
       m.p2.hp = 0; m.p2.state = 'ko'; m.p2.stateT = 0;
       m.phase = 'ko'; m.phaseT = 14;
       m.trauma = 1;
